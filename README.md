@@ -377,4 +377,8 @@ temperature_warning_color: "#f44336"
 
 ## 📋 Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md)
+
+## Links
+https://github.com/git4sim/HA-SIMCard
+
