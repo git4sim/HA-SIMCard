@@ -7,6 +7,14 @@ what makes HA Infra: Proxmox and HA Infra: NAS actually get installed via HACS.
 
 ## HA SimCard
 
+### [1.7.0]
+
+* **Button layout**: new `controls_layout` option (`auto` / `single` / `multi`) shows the
+  buttons (lights, switches, ...) in one fixed row or in several rows. With `multi`,
+  `controls_per_row` (1–4, default 2) sets after how many buttons a new row starts. Both are
+  in the visual editor under "Buttons / Switches". The default `auto` keeps the previous
+  behavior, so existing cards look unchanged.
+
 ### [1.6.0]
 
 * **Bundled with HA Infra: Proxmox and HA Infra: NAS**: both cards' code now ships inside

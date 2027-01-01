@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 const LOG_FLAG = `customCards_HaSimCard_Logged_${VERSION}`;
 
 if (!window[LOG_FLAG]) {
@@ -29,6 +29,8 @@ const TRANSLATIONS = {
     switch_battery: "Switch Battery", switch_batteries: "Switch Batteries",
     switch_battery_add: "Add Switch Battery", switch_battery_max: "Maximum of 4 switch batteries",
     controls: "Buttons / Switches", control_add: "Add Button", control_max: "Maximum of 4 buttons",
+    controls_layout: "Button Layout", layout_auto: "Automatic", layout_single: "Single Row", layout_multi: "Multiple Rows",
+    controls_per_row: "Start a new row after … buttons",
     appearance: "Appearance", on_color: "On Color",
     battery_warning_threshold: "Battery Warning Threshold (%)", battery_warning_color: "Battery Warning Color",
     tap_action: "Tap Action", hold_action: "Hold Action", double_tap_action: "Double Tap Action",
@@ -51,6 +53,8 @@ const TRANSLATIONS = {
     switch_battery: "Schalter-Batterie", switch_batteries: "Schalter-Batterien",
     switch_battery_add: "Schalter-Batterie hinzufügen", switch_battery_max: "Maximal 4 Schalter-Batterien",
     controls: "Schalter / Buttons", control_add: "Button hinzufügen", control_max: "Maximal 4 Buttons",
+    controls_layout: "Anordnung der Buttons", layout_auto: "Automatisch", layout_single: "Einzeilig", layout_multi: "Mehrzeilig",
+    controls_per_row: "Neue Zeile nach … Buttons",
     appearance: "Darstellung", on_color: "Farbe (an)",
     battery_warning_threshold: "Batteriewarnung Schwelle (%)", battery_warning_color: "Batteriewarnung Farbe",
     tap_action: "Antippen", hold_action: "Gedrückt halten", double_tap_action: "Doppelklick",
@@ -116,6 +120,25 @@ const WINDOW_TYPES = {
 const resolvedWindowType = (w) => (WINDOW_TYPES[w?.type] ? w.type : "window");
 const MAX_BINARY_DEVICES = 10;
 const MAX_SWITCH_BATTERIES = 4;
+const MAX_CONTROLS = 4;
+const DEFAULT_CONTROLS_PER_ROW = 2;
+
+const controlsPerRowOf = (c) => {
+  const n = Math.floor(Number(c?.controls_per_row));
+  return n >= 1 ? Math.min(n, MAX_CONTROLS) : DEFAULT_CONTROLS_PER_ROW;
+};
+
+const controlsLayoutOf = (c) => (["single", "multi"].includes(c?.controls_layout) ? c.controls_layout : "auto");
+
+/**
+ * Fixed number of button columns for `count` visible buttons, or null for the "auto" layout
+ * (the default), where buttons simply wrap whenever the card gets too narrow.
+ */
+const controlColumns = (c, count) => {
+  const layout = controlsLayoutOf(c);
+  if (layout === "auto" || count < 1) return null;
+  return layout === "single" ? count : Math.min(controlsPerRowOf(c), count);
+};
 
 /**
  * `switch_batteries` (list) replaces the old single `switch_battery` object so a room can
@@ -267,7 +290,8 @@ class HaSimCard extends HTMLElement {
     const c = this.config || {};
     let size = 1;
     if ((c.windows || []).length) size += Math.ceil((c.windows || []).length / 2);
-    if ((c.controls || []).length) size += Math.ceil((c.controls || []).length / 2);
+    const controlCount = (c.controls || []).slice(0, MAX_CONTROLS).filter((ctrl) => ctrl.entity).length;
+    if (controlCount) size += Math.ceil(controlCount / (controlColumns(c, controlCount) || 2));
     return size;
   }
 
@@ -311,6 +335,17 @@ class HaSimCard extends HTMLElement {
         .mini-chip ha-icon { --mdc-icon-size: 13px; color: var(--chip-color); }
         .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
         .ctrl-btn { flex: 1 1 0; min-width: 78px; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; cursor: pointer; background: rgba(128,128,128,0.08); transition: background 0.15s; box-sizing: border-box; }
+        .controls.fixed { display: grid; grid-template-columns: repeat(var(--ctrl-cols), minmax(0, 1fr)); container-type: inline-size; }
+        .controls.fixed .ctrl-btn { min-width: 0; }
+        /* Many columns on a narrow card: stack icon above text so the name stays readable. */
+        @container (max-width: 320px) {
+          .controls.cols-3 .ctrl-btn { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
+          .controls.cols-3 .ctrl-txt { width: 100%; }
+        }
+        @container (max-width: 420px) {
+          .controls.cols-4 .ctrl-btn { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
+          .controls.cols-4 .ctrl-txt { width: 100%; }
+        }
         .ctrl-btn:hover { background: rgba(128,128,128,0.14); }
         .ctrl-btn.on { background: var(--ctrl-on-bg, rgba(255,167,38,0.16)); }
         .ctrl-btn.unavailable { opacity: 0.5; cursor: default; }
@@ -528,7 +563,7 @@ class HaSimCard extends HTMLElement {
 
     // --- Controls ---
     controlsEl.replaceChildren();
-    (c.controls || []).slice(0, 4).forEach((ctrl) => {
+    (c.controls || []).slice(0, MAX_CONTROLS).forEach((ctrl) => {
       if (!ctrl.entity) return;
       const st = h.states[ctrl.entity];
       const unavailable = isUnavailable(st);
@@ -574,6 +609,9 @@ class HaSimCard extends HTMLElement {
       }
       controlsEl.appendChild(btn);
     });
+    const cols = controlColumns(c, controlsEl.childElementCount);
+    controlsEl.className = cols ? `controls fixed cols-${cols}` : "controls";
+    controlsEl.style.setProperty("--ctrl-cols", cols || 1);
 
     const hasAnything = (c.windows || []).length > 0 || (c.controls || []).length > 0;
     emptyHint.hidden = hasAnything;
@@ -1068,8 +1106,16 @@ class HaSimCardEditor extends HTMLElement {
   _controlsHTML(h, c) {
     const controls = Array.isArray(c.controls) ? c.controls : [];
     const items = controls.map((ctrl, i) => this._controlItemHTML(h, ctrl, i)).join("");
-    const addDisabled = controls.length >= 4;
+    const addDisabled = controls.length >= MAX_CONTROLS;
+    const layout = controlsLayoutOf(c);
+    const perRowOptions = Array.from({ length: MAX_CONTROLS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
     return `
+      ${segToggleHTML("ctrl-layout", getTranslation(h, "controls_layout"), [
+        { value: "auto", label: getTranslation(h, "layout_auto") },
+        { value: "single", label: getTranslation(h, "layout_single") },
+        { value: "multi", label: getTranslation(h, "layout_multi") }
+      ], layout)}
+      ${layout === "multi" ? segToggleHTML("ctrl-per-row", getTranslation(h, "controls_per_row"), perRowOptions, String(controlsPerRowOf(c))) : ""}
       <div class="item-list">${items}</div>
       <button type="button" class="add-btn add-control-btn"${addDisabled ? " disabled" : ""}>${PLUS_ICON}${escAttr(getTranslation(h, "control_add"))}</button>
       ${addDisabled ? `<div class="hint">${escAttr(getTranslation(h, "control_max"))}</div>` : ""}
@@ -1109,10 +1155,17 @@ class HaSimCardEditor extends HTMLElement {
       this._wireActionField(box, "ctrl-hold", ctrl.hold_action, (v) => upd({ hold_action: v }));
       this._wireActionField(box, "ctrl-dbl", ctrl.double_tap_action, (v) => upd({ double_tap_action: v }));
     });
+    this._wireSegToggle(root, ".ctrl-layout", (v) => {
+      const next = { ...this._config };
+      if (v === "auto") delete next.controls_layout; else next.controls_layout = v;
+      if (v === "multi") next.controls_per_row = controlsPerRowOf(next); else delete next.controls_per_row;
+      this._fire(next, true);
+    });
+    this._wireSegToggle(root, ".ctrl-per-row", (v) => this._fire({ ...this._config, controls_per_row: Number(v) }));
     const addBtn = root.querySelector(".add-control-btn");
     if (addBtn) {
       addBtn.addEventListener("click", () => {
-        if (controls.length >= 4) return;
+        if (controls.length >= MAX_CONTROLS) return;
         this._openSections.controls = true;
         this._fire({ ...this._config, controls: [...controls, { entity: "", tap_action: { action: "toggle" }, hold_action: { action: "more-info" } }] }, true);
       });
@@ -1195,6 +1248,7 @@ class HaSimCardEditor extends HTMLElement {
         .tf { margin-bottom: 8px; }
         .seg-toggle { display: flex; flex-wrap: wrap; gap: 6px; }
         .seg-btn { flex: 1 1 calc(50% - 6px); min-width: 80px; padding: 8px 6px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--card-background-color, var(--primary-background-color)); color: var(--primary-text-color); font: inherit; font-size: 12.5px; cursor: pointer; opacity: 0.65; text-align: center; }
+        .seg-toggle.ctrl-layout .seg-btn, .seg-toggle.ctrl-per-row .seg-btn { flex: 1 1 0; min-width: 0; }
         .seg-btn.active { background: var(--primary-color, #ff9800); border-color: var(--primary-color, #ff9800); color: var(--text-primary-color, #fff); opacity: 1; font-weight: 600; }
         .action-field { border-top: 1px dashed var(--divider-color); padding-top: 8px; margin-top: 2px; }
         .color-field { margin-bottom: 8px; }
