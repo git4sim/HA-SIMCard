@@ -7,6 +7,12 @@ what makes HA Infra: Proxmox and HA Infra: NAS actually get installed via HACS.
 
 ## HA SimCard
 
+### [1.8.0]
+
+* **Up to 10 buttons**: the `controls` limit goes from 4 to 10, and `controls_per_row` now
+  accepts 1–10. If a fixed row holds more buttons than fit on the card, it scrolls sideways
+  instead of squeezing them until they are unreadable.
+
 ### [1.7.0]
 
 * **Button layout**: new `controls_layout` option (`auto` / `single` / `multi`) shows the

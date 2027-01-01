@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 const LOG_FLAG = `customCards_HaSimCard_Logged_${VERSION}`;
 
 if (!window[LOG_FLAG]) {
@@ -28,7 +28,7 @@ const TRANSLATIONS = {
     humidity_entity: "Humidity Sensor",
     switch_battery: "Switch Battery", switch_batteries: "Switch Batteries",
     switch_battery_add: "Add Switch Battery", switch_battery_max: "Maximum of 4 switch batteries",
-    controls: "Buttons / Switches", control_add: "Add Button", control_max: "Maximum of 4 buttons",
+    controls: "Buttons / Switches", control_add: "Add Button", control_max: "Maximum of 10 buttons",
     controls_layout: "Button Layout", layout_auto: "Automatic", layout_single: "Single Row", layout_multi: "Multiple Rows",
     controls_per_row: "Start a new row after … buttons",
     appearance: "Appearance", on_color: "On Color",
@@ -52,7 +52,7 @@ const TRANSLATIONS = {
     humidity_entity: "Feuchtigkeitssensor",
     switch_battery: "Schalter-Batterie", switch_batteries: "Schalter-Batterien",
     switch_battery_add: "Schalter-Batterie hinzufügen", switch_battery_max: "Maximal 4 Schalter-Batterien",
-    controls: "Schalter / Buttons", control_add: "Button hinzufügen", control_max: "Maximal 4 Buttons",
+    controls: "Schalter / Buttons", control_add: "Button hinzufügen", control_max: "Maximal 10 Buttons",
     controls_layout: "Anordnung der Buttons", layout_auto: "Automatisch", layout_single: "Einzeilig", layout_multi: "Mehrzeilig",
     controls_per_row: "Neue Zeile nach … Buttons",
     appearance: "Darstellung", on_color: "Farbe (an)",
@@ -120,7 +120,7 @@ const WINDOW_TYPES = {
 const resolvedWindowType = (w) => (WINDOW_TYPES[w?.type] ? w.type : "window");
 const MAX_BINARY_DEVICES = 10;
 const MAX_SWITCH_BATTERIES = 4;
-const MAX_CONTROLS = 4;
+const MAX_CONTROLS = 10;
 const DEFAULT_CONTROLS_PER_ROW = 2;
 
 const controlsPerRowOf = (c) => {
@@ -321,7 +321,7 @@ class HaSimCard extends HTMLElement {
         .stat-gauge::after { content: ""; position: absolute; top: 50%; right: -3px; transform: translateY(-50%); width: 2px; height: 3.5px; background: currentColor; border-radius: 0 1px 1px 0; }
         .stat-fill { position: absolute; top: 1px; bottom: 1px; left: 1px; width: var(--fill, 0%); max-width: calc(100% - 2px); background: currentColor; border-radius: 1px; }
         .stat-value { min-width: 24px; text-align: right; font-weight: 700; color: var(--val-color, var(--primary-text-color)); font-variant-numeric: tabular-nums; }
-        .body { overflow: hidden; transition: max-height 0.3s ease, opacity 0.2s ease; max-height: 600px; opacity: 1; }
+        .body { overflow: hidden; transition: max-height 0.3s ease, opacity 0.2s ease; max-height: 1600px; opacity: 1; }
         .body.collapsed { max-height: 0 !important; opacity: 0; }
         .windows { display: flex; flex-direction: column; gap: 4px; padding: 0 14px 6px; }
         .win-chip { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 7px; font-size: 10px; font-weight: 600; cursor: pointer; background: var(--chip-bg); color: var(--chip-color); }
@@ -335,17 +335,14 @@ class HaSimCard extends HTMLElement {
         .mini-chip ha-icon { --mdc-icon-size: 13px; color: var(--chip-color); }
         .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; }
         .ctrl-btn { flex: 1 1 0; min-width: 78px; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; cursor: pointer; background: rgba(128,128,128,0.08); transition: background 0.15s; box-sizing: border-box; }
-        .controls.fixed { display: grid; grid-template-columns: repeat(var(--ctrl-cols), minmax(0, 1fr)); container-type: inline-size; }
+        .controls.fixed { display: grid; grid-template-columns: repeat(var(--ctrl-cols), minmax(56px, 1fr)); container-type: inline-size; overflow-x: auto; scrollbar-width: thin; }
         .controls.fixed .ctrl-btn { min-width: 0; }
         /* Many columns on a narrow card: stack icon above text so the name stays readable. */
-        @container (max-width: 320px) {
-          .controls.cols-3 .ctrl-btn { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
-          .controls.cols-3 .ctrl-txt { width: 100%; }
-        }
-        @container (max-width: 420px) {
-          .controls.cols-4 .ctrl-btn { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
-          .controls.cols-4 .ctrl-txt { width: 100%; }
-        }
+        ${Array.from({ length: MAX_CONTROLS - 2 }, (_, i) => i + 3).map((n) => `
+        @container (max-width: ${n * 105}px) {
+          .controls.cols-${n} .ctrl-btn { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
+          .controls.cols-${n} .ctrl-txt { width: 100%; }
+        }`).join("")}
         .ctrl-btn:hover { background: rgba(128,128,128,0.14); }
         .ctrl-btn.on { background: var(--ctrl-on-bg, rgba(255,167,38,0.16)); }
         .ctrl-btn.unavailable { opacity: 0.5; cursor: default; }
@@ -1248,7 +1245,8 @@ class HaSimCardEditor extends HTMLElement {
         .tf { margin-bottom: 8px; }
         .seg-toggle { display: flex; flex-wrap: wrap; gap: 6px; }
         .seg-btn { flex: 1 1 calc(50% - 6px); min-width: 80px; padding: 8px 6px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--card-background-color, var(--primary-background-color)); color: var(--primary-text-color); font: inherit; font-size: 12.5px; cursor: pointer; opacity: 0.65; text-align: center; }
-        .seg-toggle.ctrl-layout .seg-btn, .seg-toggle.ctrl-per-row .seg-btn { flex: 1 1 0; min-width: 0; }
+        .seg-toggle.ctrl-layout .seg-btn { flex: 1 1 0; min-width: 0; }
+        .seg-toggle.ctrl-per-row .seg-btn { flex: 1 1 calc(20% - 6px); min-width: 0; }
         .seg-btn.active { background: var(--primary-color, #ff9800); border-color: var(--primary-color, #ff9800); color: var(--text-primary-color, #fff); opacity: 1; font-weight: 600; }
         .action-field { border-top: 1px dashed var(--divider-color); padding-top: 8px; margin-top: 2px; }
         .color-field { margin-bottom: 8px; }
@@ -1296,7 +1294,7 @@ if (!window.customCards.some((c) => c.type === "ha-simcard")) {
   window.customCards.push({
     type: "ha-simcard",
     name: "HA SimCard",
-    description: "A compact, fully GUI-configurable room overview: windows, a temperature/humidity sensor, a switch battery, and up to 4 buttons.",
+    description: "A compact, fully GUI-configurable room overview: windows, a temperature/humidity sensor, a switch battery, and up to 10 buttons.",
     preview: true
   });
 }
