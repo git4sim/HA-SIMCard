@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-const VERSION = "1.8.0";
+const VERSION = "1.8.1";
 const LOG_FLAG = `customCards_HaSimCard_Logged_${VERSION}`;
 
 if (!window[LOG_FLAG]) {
@@ -337,6 +337,7 @@ class HaSimCard extends HTMLElement {
         .ctrl-btn { flex: 1 1 0; min-width: 78px; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; cursor: pointer; background: rgba(128,128,128,0.08); transition: background 0.15s; box-sizing: border-box; }
         .controls.fixed { display: grid; grid-template-columns: repeat(var(--ctrl-cols), minmax(56px, 1fr)); container-type: inline-size; overflow-x: auto; scrollbar-width: thin; }
         .controls.fixed .ctrl-btn { min-width: 0; }
+        .ctrl-last-row { grid-column: 1 / -1; display: flex; gap: 8px; min-width: 0; }
         /* Many columns on a narrow card: stack icon above text so the name stays readable. */
         ${Array.from({ length: MAX_CONTROLS - 2 }, (_, i) => i + 3).map((n) => `
         @container (max-width: ${n * 105}px) {
@@ -607,6 +608,15 @@ class HaSimCard extends HTMLElement {
       controlsEl.appendChild(btn);
     });
     const cols = controlColumns(c, controlsEl.childElementCount);
+    // An incomplete last row gets its own full-width flex line, so its buttons share the
+    // whole card width equally instead of leaving a gap on the right.
+    const rest = cols ? controlsEl.childElementCount % cols : 0;
+    if (rest) {
+      const lastRow = document.createElement("div");
+      lastRow.className = "ctrl-last-row";
+      lastRow.append(...[...controlsEl.children].slice(-rest));
+      controlsEl.appendChild(lastRow);
+    }
     controlsEl.className = cols ? `controls fixed cols-${cols}` : "controls";
     controlsEl.style.setProperty("--ctrl-cols", cols || 1);
 
