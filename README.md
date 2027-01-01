@@ -41,7 +41,8 @@ HACS instead of silently never being downloaded.)
   a small battery gauge right-aligned in that same row, instead of a separate stat gauge up
   top.
 * **Buttons** — up to 4 freely definable switches (lights, switches, fans, covers like garage
-  doors), showing name + state (and light brightness %, if applicable).
+  doors), showing name + state (and light brightness %, if applicable). Shown in a single row or in
+  multiple rows with a configurable number of buttons per row.
 
 Everything above is independently clickable: tap/hold actions are configurable per device,
 per battery gauge, for temperature, for humidity, and for every button.
@@ -79,6 +80,8 @@ actually have that entity; anything left empty is simply not rendered on the car
 | `collapsible` | `false` | Click the header to collapse/expand devices + buttons. Collapsed, the binary devices still show as a row of small icon-only chips |
 | `default_state` | `expanded` | `expanded` · `collapsed` (only relevant when `collapsible: true`) |
 | `remember_state` | `true` | Remember collapsed/expanded state across reloads |
+| `controls_layout` | `auto` | Button layout: `auto` (wraps when the card gets too narrow) · `single` (always one row) · `multi` (new row after `controls_per_row` buttons) |
+| `controls_per_row` | `2` | Buttons per row, 1–4 (only relevant when `controls_layout: multi`) |
 | `window_open_color` / `window_closed_color` | `#FFA000` / `#4CAF50` | Chip color for `type: window` entries, open/closed |
 | `door_open_color` / `door_closed_color` | `#FFA000` / `#4CAF50` | Chip color for `type: door` entries, open/closed |
 | `smoke_open_color` / `smoke_closed_color` | `#f44336` / `#4CAF50` | Chip color for `type: smoke` entries, smoke/OK |
@@ -183,6 +186,9 @@ controls:
     name: Spiegel
   - entity: light.gaestezimmer_kette
     name: Kette
+
+controls_layout: multi
+controls_per_row: 2
 
 battery_warning_threshold: 10
 battery_warning_color: "#f44336"
