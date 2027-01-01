@@ -8,7 +8,7 @@
 
 A compact, fully visually configurable **room overview card** for Home Assistant. Give it a
 room name/icon, and only the things you actually have in that room — windows, doors, smoke
-detectors, leak sensors, a temperature/humidity sensor, a switch battery, and up to 4 buttons
+detectors, leak sensors, a temperature/humidity sensor, a switch battery, and up to 10 buttons
 — show up. Nothing else.
 
 > HA SimCard is an independent card, not an update to or dependency of any other room card —
@@ -40,7 +40,7 @@ HACS instead of silently never being downloaded.)
   own configurable on/off color pair per type, and — if it has a battery sensor configured —
   a small battery gauge right-aligned in that same row, instead of a separate stat gauge up
   top.
-* **Buttons** — up to 4 freely definable switches (lights, switches, fans, covers like garage
+* **Buttons** — up to 10 freely definable switches (lights, switches, fans, covers like garage
   doors), showing name + state (and light brightness %, if applicable). Shown in a single row or in
   multiple rows with a configurable number of buttons per row.
 
@@ -80,8 +80,8 @@ actually have that entity; anything left empty is simply not rendered on the car
 | `collapsible` | `false` | Click the header to collapse/expand devices + buttons. Collapsed, the binary devices still show as a row of small icon-only chips |
 | `default_state` | `expanded` | `expanded` · `collapsed` (only relevant when `collapsible: true`) |
 | `remember_state` | `true` | Remember collapsed/expanded state across reloads |
-| `controls_layout` | `auto` | Button layout: `auto` (wraps when the card gets too narrow) · `single` (always one row) · `multi` (new row after `controls_per_row` buttons) |
-| `controls_per_row` | `2` | Buttons per row, 1–4 (only relevant when `controls_layout: multi`) |
+| `controls_layout` | `auto` | Button layout: `auto` (wraps when the card gets too narrow) · `single` (always one row, scrolls sideways if the buttons no longer fit) · `multi` (new row after `controls_per_row` buttons) |
+| `controls_per_row` | `2` | Buttons per row, 1–10 (only relevant when `controls_layout: multi`) |
 | `window_open_color` / `window_closed_color` | `#FFA000` / `#4CAF50` | Chip color for `type: window` entries, open/closed |
 | `door_open_color` / `door_closed_color` | `#FFA000` / `#4CAF50` | Chip color for `type: door` entries, open/closed |
 | `smoke_open_color` / `smoke_closed_color` | `#f44336` / `#4CAF50` | Chip color for `type: smoke` entries, smoke/OK |
@@ -123,7 +123,7 @@ One stat gauge per entry — for rooms with more than one physical switch/remote
 > in an existing config — it's read as a one-item list. The editor always writes the new
 > `switch_batteries` list form.
 
-### `controls` (list, up to 4 entries)
+### `controls` (list, up to 10 entries)
 
 | Option | Default | Description |
 |---|---|---|
